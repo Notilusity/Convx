@@ -119,7 +119,17 @@ fun ConvxTheme(
                 colorScheme = colorScheme,
                 typography = remember(appFont) { iosMaterialTypography(appFont) },
                 shapes = AppShapes,
-                content = content
+                content = {
+                    // Fire TV / Android TV: every plain clickable shows the D-pad focus marker instead of a ripple.
+                    if (com.convx.music.utils.TvMode.enabled) {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.foundation.LocalIndication provides com.convx.music.ui.utils.TvFocusIndication,
+                            content = content,
+                        )
+                    } else {
+                        content()
+                    }
+                }
             )
         }
     }

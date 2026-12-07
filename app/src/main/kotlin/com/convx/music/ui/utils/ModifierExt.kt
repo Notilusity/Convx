@@ -163,6 +163,7 @@ private class BounceIndicationNode(
         animationJob = coroutineScope.launch {
             scaleAnimation.animateTo(
                 targetValue = when {
+                    com.convx.music.utils.TvMode.enabled -> 1f
                     pressed -> BouncePressedScale
                     focused -> BounceFocusedScale
                     else -> 1f
@@ -214,19 +215,7 @@ private class BounceIndicationNode(
         } else {
             scale(scaleFactor, pivot = center) { this@draw.drawContent() }
         }
-        if (focused) {
-            val inset = BounceFocusRingWidth.toPx() / 2f
-            val radius = BounceFocusRingRadius.toPx()
-            scale(scaleFactor, pivot = center) {
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = Offset(inset, inset),
-                    size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
-                    style = Stroke(width = BounceFocusRingWidth.toPx()),
-                )
-            }
-        }
+        if (focused) drawTvFocusHighlight(corner = BounceFocusRingRadius, ring = BounceFocusRingWidth)
     }
 
     override fun onDetach() {

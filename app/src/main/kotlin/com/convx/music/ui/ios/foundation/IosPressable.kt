@@ -8,13 +8,16 @@ package com.convx.music.ui.ios.foundation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import com.convx.music.ui.utils.drawTvFocusHighlight
 
 /**
  * The iOS row press state: the row fills with a flat grey for as long as a finger is on
@@ -34,6 +37,7 @@ fun Modifier.iosRowPress(
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
     val highlight = IosTheme.colors.systemFill
 
     this
@@ -50,4 +54,9 @@ fun Modifier.iosRowPress(
             }
         )
         .background(if (pressed && enabled) highlight else Color.Transparent)
+        .drawWithContent {
+            drawContent()
+            // D-pad focus (Fire TV remote): only ever true when navigating with keys.
+            if (focused && enabled) drawTvFocusHighlight()
+        }
 }

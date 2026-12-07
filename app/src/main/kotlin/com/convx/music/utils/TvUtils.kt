@@ -13,6 +13,12 @@ import androidx.datastore.preferences.core.edit
 import com.convx.music.constants.ReduceDynamicBlurKey
 import com.convx.music.constants.TvDefaultsAppliedKey
 
+/** Process-wide TV flag, set once in MainActivity. Lets animation specs and nav transitions (not composable) read it. */
+object TvMode {
+    @Volatile
+    var enabled: Boolean = false
+}
+
 /**
  * True on Fire TV / Android TV devices (including Fire TV Stick). Checks the UI mode
  * first and falls back to the leanback / Amazon Fire TV system features.

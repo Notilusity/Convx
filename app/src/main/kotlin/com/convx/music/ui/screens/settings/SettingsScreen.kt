@@ -128,7 +128,7 @@ fun SettingsScreen(
     val searchEntries = rememberSearchEntries()
 
     BoxWithConstraints(Modifier.fillMaxSize().background(IosTheme.colors.systemGroupedBackground)) {
-        val split = maxWidth >= SplitWidth
+        val split = maxWidth >= SplitWidth && !com.convx.music.utils.TvMode.enabled
         val trailing: (SettingsLink) -> String? = { if (it == updateLink && updateAvailable) "1" else null }
 
         val rootList: @Composable (Boolean) -> Unit = { sidebar ->

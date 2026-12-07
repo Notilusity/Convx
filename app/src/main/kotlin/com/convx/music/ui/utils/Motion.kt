@@ -16,13 +16,17 @@ import com.convx.music.designsystem.MotionTokens
 
 /** Shared animation specs and motion tokens. Springs preserve velocity when interrupted; tweens are for fades. */
 object Motion {
-    fun <T> artwork(): FiniteAnimationSpec<T> = MotionTokens.artwork()
+    /** Fire TV / Android TV: no motion at all, screens and states change instantly. */
+    private fun <T> tv(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
+        if (com.convx.music.utils.TvMode.enabled) snap() else spec
+
+    fun <T> artwork(): FiniteAnimationSpec<T> = tv(MotionTokens.artwork())
 
     /** List artwork expanding into a detail hero and returning to its source tile. */
     const val SharedArtworkMillis = MotionTokens.SharedArtworkMillis
-    fun <T> sharedArtwork(): FiniteAnimationSpec<T> = MotionTokens.sharedArtwork()
+    fun <T> sharedArtwork(): FiniteAnimationSpec<T> = tv(MotionTokens.sharedArtwork())
 
-    fun collectionPush(): FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset> = MotionTokens.collectionPush()
+    fun collectionPush(): FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset> = tv(MotionTokens.collectionPush())
 
     /** Symmetric easing that keeps lyrics near rest at the start and end of a line transition. */
     val LyricEasing = CubicBezierEasing(0.75f, 0f, 0.25f, 1f)
@@ -30,7 +34,7 @@ object Motion {
     /** Stiffness for the shared-element container morph. */
     const val MorphStiffness = MotionTokens.PlayerMorphStiffness
 
-    fun <T> morph(): FiniteAnimationSpec<T> = MotionTokens.playerMorph()
+    fun <T> morph(): FiniteAnimationSpec<T> = tv(MotionTokens.playerMorph())
 
     /**
      * Card growing OUT of its tile (push): 340ms on the iOS nav curve so the
@@ -44,7 +48,7 @@ object Motion {
     // 67ms -- front-loaded ~1.6x versus the reference. One easing, two durations.
     val MorphEnterEasing: Easing = MotionTokens.PlayerMorphEasing
 
-    fun <T> morphEnter(): FiniteAnimationSpec<T> = MotionTokens.playerMorphEnter()
+    fun <T> morphEnter(): FiniteAnimationSpec<T> = tv(MotionTokens.playerMorphEnter())
 
     /**
      * Card shrinking BACK into its tile (pop): body out first 90ms, hero holds
@@ -54,7 +58,7 @@ object Motion {
     const val MorphExitMillis = MotionTokens.PlayerMorphExitMillis
     val MorphExitEasing: Easing = MotionTokens.PlayerMorphEasing
 
-    fun <T> morphExit(): FiniteAnimationSpec<T> = MotionTokens.playerMorphExit()
+    fun <T> morphExit(): FiniteAnimationSpec<T> = tv(MotionTokens.playerMorphExit())
 
     /**
      * Selection moving between two committed positions — the tab puck, a segmented
@@ -62,30 +66,30 @@ object Motion {
      */
     const val SelectStiffness = 750f
 
-    fun <T> select(): FiniteAnimationSpec<T> = spring(
+    fun <T> select(): FiniteAnimationSpec<T> = tv(spring(
         dampingRatio = 0.76f,
         stiffness = SelectStiffness,
-    )
+    ))
 
     /**
      * Press feedback — the scale-down under a finger and its release.
      */
     const val PressStiffness = 1220f
 
-    fun <T> press(): FiniteAnimationSpec<T> = spring(
+    fun <T> press(): FiniteAnimationSpec<T> = tv(spring(
         dampingRatio = 0.75f,
         stiffness = PressStiffness,
-    )
+    ))
 
     /**
      * Something arriving or leaving in place: a sheet, a chip row, an inline error.
      */
     const val AppearStiffness = 450f
 
-    fun <T> appear(): FiniteAnimationSpec<T> = spring(
+    fun <T> appear(): FiniteAnimationSpec<T> = tv(spring(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = AppearStiffness,
-    )
+    ))
 
     /**
      * [appear], but for the leaving half of a transition that predictive back can
@@ -93,7 +97,7 @@ object Motion {
      */
     const val AppearExitMillis = 400
 
-    fun <T> appearExit(): FiniteAnimationSpec<T> = tween(AppearExitMillis, easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f))
+    fun <T> appearExit(): FiniteAnimationSpec<T> = tv(tween(AppearExitMillis, easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)))
 
     /**
      * Icon swap in place: play <-> pause. Single source of truth for every
@@ -107,9 +111,9 @@ object Motion {
     val SwapEasing: Easing = FastOutSlowInEasing
     const val SwapInitialScale = 0.3f
 
-    fun <T> swapEnter(): FiniteAnimationSpec<T> = tween(SwapEnterMillis, easing = SwapEasing)
+    fun <T> swapEnter(): FiniteAnimationSpec<T> = tv(tween(SwapEnterMillis, easing = SwapEasing))
 
-    fun <T> swapExit(): FiniteAnimationSpec<T> = tween(SwapExitMillis, easing = SwapEasing)
+    fun <T> swapExit(): FiniteAnimationSpec<T> = tv(tween(SwapExitMillis, easing = SwapEasing))
 
     /**
      * Event-driven reduce-motion gate: the single place that decides whether an
@@ -118,7 +122,7 @@ object Motion {
      * call site hand-rolls its own `if (reduce) snap() else tween(...)`.
      */
     fun <T> gate(reduceMotion: Boolean, spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
-        if (reduceMotion) snap() else spec
+        if (reduceMotion || com.convx.music.utils.TvMode.enabled) snap() else spec
 
     // The overscroll bounce-back deliberately lives in `IosOverscroll.kt` instead of
     // here: it is velocity-adaptive (a hard flick gets a longer arc), which no single
@@ -149,7 +153,7 @@ object Motion {
      */
     val PushEasing: Easing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
-    fun <T> push(): FiniteAnimationSpec<T> = MotionTokens.push()
+    fun <T> push(): FiniteAnimationSpec<T> = tv(MotionTokens.push())
 
     /**
      * How far the outgoing screen travels under an incoming one, as a fraction of

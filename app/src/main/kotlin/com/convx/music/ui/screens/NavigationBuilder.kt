@@ -807,5 +807,5 @@ private fun NavGraphBuilder.sharedComposable(
     }
 }
 
-private const val PageEnterMillis = 400
-private const val PageExitMillis = 400
+private val PageEnterMillis: Int get() = if (com.convx.music.utils.TvMode.enabled) 0 else 400
+private val PageExitMillis: Int get() = if (com.convx.music.utils.TvMode.enabled) 0 else 400
