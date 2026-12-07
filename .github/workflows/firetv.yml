@@ -36,7 +36,12 @@ jobs:
           if [ -z "$SDKMANAGER" ]; then echo "::error::sdkmanager not found under $SDK_ROOT"; exit 1; fi
           echo "Using $SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" "build-tools;36.0.0" "ndk;27.0.12077973"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null > /tmp/sdk-list.txt || true
+          grep -E "platforms;android-3[67]" /tmp/sdk-list.txt | head -n 10 || true
+          # API 37 may be published as "android-37" or "android-37.0"; use whatever exists.
+          PLATFORM="$(grep -oE 'platforms;android-37[0-9.]*' /tmp/sdk-list.txt | sort -u | head -n 1 || true)"
+          echo "Platform package: ${PLATFORM:-<none found, Gradle will download it>}"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" ${PLATFORM:+"$PLATFORM"} "build-tools;36.0.0" "ndk;27.0.12077973" || true
 
       - name: Generate debug.keystore
         run: |
