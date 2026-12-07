@@ -93,6 +93,8 @@ val SpeedDialColumnsOverrideKey = intPreferencesKey("speedDialColumnsOverride")
 val PureBlackHeroBackgroundKey = booleanPreferencesKey("pureBlackHeroBackground")
 /** Replace live blur (Haze progressive/merge bands) with flat colour for low-power devices. */
 val ReduceDynamicBlurKey = booleanPreferencesKey("reduceDynamicBlur")
+/** Set once the TV-specific defaults (reduced effects) have been applied on a Fire TV / Android TV. */
+val TvDefaultsAppliedKey = booleanPreferencesKey("tvDefaultsApplied")
 enum class TopBarBlurStyle {
     SINGLE_PASS,
     HAZE_PROGRESSIVE,

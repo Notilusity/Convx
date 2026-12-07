@@ -8,6 +8,7 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -135,6 +136,11 @@ fun Modifier.pressWobble(
 
 private const val BouncePressedScale = 0.94f
 
+/** D-pad focus (Fire TV / Android TV remote): slight grow plus a ring so the focused item is visible. */
+private const val BounceFocusedScale = 1.04f
+private val BounceFocusRingWidth = 2.5.dp
+private val BounceFocusRingRadius = 12.dp
+
 private object BounceIndication : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
         BounceIndicationNode(interactionSource)
@@ -148,6 +154,7 @@ private class BounceIndicationNode(
 ) : Modifier.Node(), DrawModifierNode {
     private val scaleAnimation = Animatable(1f, 0.001f)
     private val activePresses = mutableSetOf<PressInteraction.Press>()
+    private var focused = false
     private var interactionJob: Job? = null
     private var animationJob: Job? = null
 
@@ -155,7 +162,11 @@ private class BounceIndicationNode(
         animationJob?.cancel()
         animationJob = coroutineScope.launch {
             scaleAnimation.animateTo(
-                targetValue = if (pressed) BouncePressedScale else 1f,
+                targetValue = when {
+                    pressed -> BouncePressedScale
+                    focused -> BounceFocusedScale
+                    else -> 1f
+                },
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
                     stiffness = Spring.StiffnessMediumLow,
@@ -181,6 +192,16 @@ private class BounceIndicationNode(
                         activePresses -= interaction.press
                         animatePressed(activePresses.isNotEmpty())
                     }
+                    is FocusInteraction.Focus -> {
+                        focused = true
+                        animatePressed(activePresses.isNotEmpty())
+                        invalidateDraw()
+                    }
+                    is FocusInteraction.Unfocus -> {
+                        focused = false
+                        animatePressed(activePresses.isNotEmpty())
+                        invalidateDraw()
+                    }
                 }
             }
         }
@@ -192,6 +213,19 @@ private class BounceIndicationNode(
             drawContent()
         } else {
             scale(scaleFactor, pivot = center) { this@draw.drawContent() }
+        }
+        if (focused) {
+            val inset = BounceFocusRingWidth.toPx() / 2f
+            val radius = BounceFocusRingRadius.toPx()
+            scale(scaleFactor, pivot = center) {
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                    style = Stroke(width = BounceFocusRingWidth.toPx()),
+                )
+            }
         }
     }
 

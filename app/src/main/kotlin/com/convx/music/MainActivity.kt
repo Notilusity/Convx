@@ -44,6 +44,7 @@ import com.convx.music.playback.PlayerConnection
 import com.convx.music.utils.SyncUtils
 import com.convx.music.utils.dataStore
 import com.convx.music.utils.get
+import com.convx.music.utils.applyTelevisionDefaultsOnce
 import com.convx.music.utils.setAppLocale
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -153,6 +154,9 @@ class MainActivity : ComponentActivity() {
                 ?: Locale.getDefault()
             setAppLocale(this, locale)
         }
+
+        // Fire TV / Android TV: apply low-effects defaults once (see TvUtils.kt).
+        lifecycleScope.launch { applicationContext.applyTelevisionDefaultsOnce() }
 
         lifecycleScope.launch {
             dataStore.data
