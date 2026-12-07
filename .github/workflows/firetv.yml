@@ -6,6 +6,9 @@ name: Fire TV APK (arm32 FOSS debug)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build_firetv:
     name: Build arm32 FOSS debug APK
@@ -60,3 +63,16 @@ jobs:
           path: app/build/outputs/apk/arm32Foss/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$(ls app/build/outputs/apk/arm32Foss/debug/*.apk | head -n 1)"
+          cp "$APK" convx-firetv-arm32-foss-debug.apk
+          gh release delete firetv-test --yes --cleanup-tag || true
+          gh release create firetv-test convx-firetv-arm32-foss-debug.apk \
+            --title "Convx Fire TV test build" \
+            --notes "arm32 FOSS debug build for Fire TV Stick Lite / 3rd gen. Untested build." \
+            --prerelease
