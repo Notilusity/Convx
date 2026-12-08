@@ -142,6 +142,12 @@ class MainActivity : ComponentActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    // Fire TV / Android TV remote: on-screen pointer driven by the D-pad (see ui/utils/TvCursor.kt).
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (com.convx.music.ui.utils.TvCursor.handleKey(this, event) { dispatchTouchEvent(it) }) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -194,6 +200,7 @@ class MainActivity : ComponentActivity() {
                     observePlaylists = observePlaylists,
                 )
                 if (showIntro) com.convx.music.ui.component.ConvxIntro(onFinished = { showIntro = false })
+                com.convx.music.ui.utils.TvCursorOverlay()
             }
         }
         window.decorView.doOnPreDraw {
