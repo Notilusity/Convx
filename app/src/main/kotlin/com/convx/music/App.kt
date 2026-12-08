@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
+import com.convx.music.utils.isTelevision
 import timber.log.Timber
 import java.net.Authenticator
 import java.net.PasswordAuthentication
@@ -368,9 +369,11 @@ class App : Application(), SingletonImageLoader.Factory {
         val cacheSize = cachedCoilCacheSize ?: 512
         return ImageLoader.Builder(this).apply {
             crossfade(false)
-            // Use HARDWARE bitmap configuration for direct zero-copy GPU texture uploads
-            allowHardware(true)
-            bitmapConfig(Bitmap.Config.HARDWARE)
+            // Use HARDWARE bitmap configuration for direct zero-copy GPU texture uploads.
+            // Not on TV sticks: their old GPU drivers and tiny GPU memory handle these badly.
+            val tv = this@App.isTelevision()
+            allowHardware(!tv)
+            if (!tv) bitmapConfig(Bitmap.Config.HARDWARE)
             // Animated GIF backgrounds (Home background picker allows GIF): the
             // platform decoder needs API 28+, GifDecoder covers everything below.
             components {
@@ -392,7 +395,7 @@ class App : Application(), SingletonImageLoader.Factory {
             memoryCache {
                 // Limit memory use more on low-RAM devices.
                 val activityManager = getSystemService(android.app.ActivityManager::class.java)
-                val percent = if (activityManager?.isLowRamDevice == true) 0.15 else 0.25
+                val percent = if (this@App.isTelevision()) 0.08 else if (activityManager?.isLowRamDevice == true) 0.15 else 0.25
                 MemoryCache.Builder()
                     .maxSizePercent(context, percent)
                     .build()

@@ -659,6 +659,8 @@ class MusicService :
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        com.convx.music.utils.Breadcrumbs.init(applicationContext)
+        com.convx.music.utils.Breadcrumbs.log("SERVICE onCreate")
 
         // Handle foreground promotion refusal through Media3's supported callback.
         // Qualify the listener because this service also implements Player.Listener.
@@ -1443,8 +1445,8 @@ class MusicService :
             .setLoadControl(
                 androidx.media3.exoplayer.DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
-                        50_000,   // Min buffer: 50s
-                        50_000,   // Max buffer: 50s
+                        if (com.convx.music.utils.TvMode.enabled) 20_000 else 50_000,   // Min buffer (smaller on TV: less memory)
+                        if (com.convx.music.utils.TvMode.enabled) 30_000 else 50_000,   // Max buffer
                         750,      // Buffer for playback: 750ms — start audio as soon as we have it
                         2_000     // Buffer for playback after re-buffer: 2s
                     )
@@ -2630,6 +2632,7 @@ class MusicService :
         mediaItem: MediaItem?,
         reason: Int,
     ) {
+        com.convx.music.utils.Breadcrumbs.log("ITEM id=${mediaItem?.mediaId} reason=$reason")
         // A failed transition may need standard audio once. Let a later visit to
         // that track try the preferred lossless source again without restarting.
         forceStandardAudioMediaIds.filter { it != mediaItem?.mediaId }.forEach { departedId ->
@@ -2743,6 +2746,7 @@ class MusicService :
     override fun onPlaybackStateChanged(
         @Player.State playbackState: Int,
     ) {
+        com.convx.music.utils.Breadcrumbs.log("STATE=$playbackState (1 idle,2 buffering,3 ready,4 ended)")
         // Self-healing re-arm: the DataSourceResolver may populate
         // losslessStreamMediaIds slightly after onMediaItemTransition already
         // checked it (first play with no preload buffer). By STATE_READY the
@@ -3095,6 +3099,7 @@ class MusicService :
 
     override fun onPlayerError(error: PlaybackException) {
         super.onPlayerError(error)
+        com.convx.music.utils.Breadcrumbs.log("PLAYER_ERROR ${error.errorCodeName}: ${error.message}")
 
         // Ignore delayed errors after the player has been released.
         if (!playerInitialized.value) {
@@ -3857,7 +3862,15 @@ class MusicService :
                 // one exists at all). ON tries the platform decoder first per format and
                 // only falls back to NextRenderersFactory's bundled FfmpegAudioRenderer —
                 // this doesn't change decode for any format a device already handles.
-                setExtensionRendererMode(androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                // TV: skip the bundled FFmpeg renderer. It only matters for rare formats (ALAC) and
+                // loading its 32-bit native library is one of the riskiest steps on a small stick.
+                setExtensionRendererMode(
+                    if (com.convx.music.utils.TvMode.enabled) {
+                        androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                    } else {
+                        androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                    },
+                )
                 setEnableDecoderFallback(true)
             }
     }
@@ -3992,6 +4005,7 @@ class MusicService :
 
     override fun onDestroy() {
         isRunning = false
+        com.convx.music.utils.Breadcrumbs.log("SERVICE onDestroy")
 
         try {
             unregisterReceiver(screenStateReceiver)

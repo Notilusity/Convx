@@ -76,15 +76,16 @@ object TvCursor {
         }
         if (!enabled || width == 0 || height == 0) return false
 
-        val density = activity.resources.displayMetrics.density
         when (ev.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (ev.action != KeyEvent.ACTION_DOWN) return true
-                val step = (10f + ev.repeatCount * 3f).coerceAtMost(70f) * density
-                // Past this zone the page scrolls along with the pointer instead of the pointer leaving the screen.
+                // A single tap already moves a clear distance; holding the key speeds it up.
+                val step = (width * 0.022f + ev.repeatCount * width * 0.0015f).coerceAtMost(width * 0.055f)
+                // Inside this zone the page scrolls along with the pointer, which keeps moving
+                // (slower) so the whole screen, including the bottom bar, stays reachable.
                 val edge = height * 0.22f
                 val scrollAmount = (1.2f + ev.repeatCount * 0.12f).coerceAtMost(4f)
                 var dx = 0f
@@ -95,16 +96,18 @@ object TvCursor {
                     KeyEvent.KEYCODE_DPAD_UP -> dy = -step
                     else -> dy = step
                 }
-                // Against the top/bottom edge the arrow scrolls the page instead of moving the pointer.
-                if (!pressed && dy < 0f && y <= edge) {
-                    scroll(activity, +scrollAmount)
-                } else if (!pressed && dy > 0f && y >= height - edge) {
-                    scroll(activity, -scrollAmount)
-                } else {
-                    x = (x + dx).coerceIn(0f, width.toFloat())
-                    y = (y + dy).coerceIn(0f, height.toFloat())
-                    if (pressed) send(MotionEvent.ACTION_MOVE, touch)
+                if (!pressed) {
+                    if (dy < 0f && y <= edge) {
+                        scroll(activity, +scrollAmount)
+                        dy *= 0.6f
+                    } else if (dy > 0f && y >= height - edge) {
+                        scroll(activity, -scrollAmount)
+                        dy *= 0.6f
+                    }
                 }
+                x = (x + dx).coerceIn(0f, width.toFloat())
+                y = (y + dy).coerceIn(0f, height.toFloat())
+                if (pressed) send(MotionEvent.ACTION_MOVE, touch)
                 return true
             }
             KeyEvent.KEYCODE_DPAD_CENTER,

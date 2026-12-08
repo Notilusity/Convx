@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        com.convx.music.utils.Breadcrumbs.log("ACTIVITY_DESTROY finishing=$isFinishing")
+        if (isFinishing) com.convx.music.utils.Breadcrumbs.markCleanExit()
         // Handle back navigation here; swiping the task away is handled by the service.
         if (dataStore.get(StopMusicOnTaskClearKey, false) &&
             playerConnection?.isPlaying?.value == true &&
@@ -151,6 +153,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        com.convx.music.utils.Breadcrumbs.init(applicationContext)
+        com.convx.music.utils.Breadcrumbs.markStart()
         window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
@@ -163,6 +167,16 @@ class MainActivity : ComponentActivity() {
         }
 
         com.convx.music.utils.TvMode.enabled = applicationContext.isTelevision()
+        if (com.convx.music.utils.TvMode.enabled) {
+            window.setWindowAnimations(0)
+            // Memory trace every 3 s: shows whether memory runs out before a silent close.
+            lifecycleScope.launch {
+                while (true) {
+                    com.convx.music.utils.Breadcrumbs.logMemory(applicationContext)
+                    kotlinx.coroutines.delay(3_000)
+                }
+            }
+        }
         // Fire TV / Android TV: apply low-effects defaults once (see TvUtils.kt).
         lifecycleScope.launch { applicationContext.applyTelevisionDefaultsOnce() }
 
@@ -202,6 +216,15 @@ class MainActivity : ComponentActivity() {
                 )
                 if (showIntro) com.convx.music.ui.component.ConvxIntro(onFinished = { showIntro = false })
                 com.convx.music.ui.utils.TvCursorOverlay()
+                var crashReport by rememberSaveable {
+                    mutableStateOf(if (com.convx.music.utils.TvMode.enabled) com.convx.music.utils.Breadcrumbs.previousTail else null)
+                }
+                crashReport?.let {
+                    com.convx.music.utils.BreadcrumbReport(it) {
+                        com.convx.music.utils.Breadcrumbs.clearPrevious()
+                        crashReport = null
+                    }
+                }
             }
         }
         window.decorView.doOnPreDraw {
