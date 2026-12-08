@@ -17,12 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onSizeChanged
 import com.convx.music.utils.TvMode
 
@@ -81,7 +84,9 @@ object TvCursor {
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (ev.action != KeyEvent.ACTION_DOWN) return true
                 val step = (10f + ev.repeatCount * 3f).coerceAtMost(70f) * density
-                val edge = 56f * density
+                // Past this zone the page scrolls along with the pointer instead of the pointer leaving the screen.
+                val edge = height * 0.22f
+                val scrollAmount = (1.2f + ev.repeatCount * 0.12f).coerceAtMost(4f)
                 var dx = 0f
                 var dy = 0f
                 when (ev.keyCode) {
@@ -92,9 +97,9 @@ object TvCursor {
                 }
                 // Against the top/bottom edge the arrow scrolls the page instead of moving the pointer.
                 if (!pressed && dy < 0f && y <= edge) {
-                    scroll(activity, +1.5f)
+                    scroll(activity, +scrollAmount)
                 } else if (!pressed && dy > 0f && y >= height - edge) {
-                    scroll(activity, -1.5f)
+                    scroll(activity, -scrollAmount)
                 } else {
                     x = (x + dx).coerceIn(0f, width.toFloat())
                     y = (y + dy).coerceIn(0f, height.toFloat())
@@ -163,23 +168,30 @@ object TvCursor {
 @Composable
 fun TvCursorOverlay() {
     if (!TvMode.enabled) return
+    // Arrow outline in a 0..1 box (height 1); built once and scaled when drawn.
+    val arrow = remember {
+        Path().apply {
+            moveTo(0f, 0f)
+            lineTo(0f, 0.86f)
+            lineTo(0.22f, 0.67f)
+            lineTo(0.39f, 1f)
+            lineTo(0.52f, 0.93f)
+            lineTo(0.36f, 0.62f)
+            lineTo(0.62f, 0.62f)
+            close()
+        }
+    }
     Box(Modifier.fillMaxSize().onSizeChanged { TvCursor.onSize(it.width, it.height) }) {
         if (TvCursor.enabled && TvCursor.x >= 0f) {
             Canvas(Modifier.fillMaxSize()) {
-                val s = size.minDimension / 38f * (if (TvCursor.pressed) 0.9f else 1f)
-                val tip = Offset(TvCursor.x, TvCursor.y)
-                val arrow = Path().apply {
-                    moveTo(tip.x, tip.y)
-                    lineTo(tip.x, tip.y + 20f * s)
-                    lineTo(tip.x + 5f * s, tip.y + 15.5f * s)
-                    lineTo(tip.x + 9f * s, tip.y + 23f * s)
-                    lineTo(tip.x + 12f * s, tip.y + 21.5f * s)
-                    lineTo(tip.x + 8f * s, tip.y + 14.5f * s)
-                    lineTo(tip.x + 14f * s, tip.y + 14.5f * s)
-                    close()
+                // Roughly a normal mouse pointer: ~3.2% of the screen height (about 1.5 cm on a TV).
+                val h = (size.height * 0.032f).coerceAtLeast(22f) * (if (TvCursor.pressed) 0.9f else 1f)
+                translate(TvCursor.x, TvCursor.y) {
+                    scale(h, h, pivot = Offset.Zero) {
+                        drawPath(arrow, if (TvCursor.pressed) Color(0xFFBDBDBD) else Color.White)
+                        drawPath(arrow, Color.Black, style = Stroke(width = 0.09f))
+                    }
                 }
-                drawPath(arrow, if (TvCursor.pressed) Color(0xFFBDBDBD) else Color.White)
-                drawPath(arrow, Color.Black, style = Stroke(width = 2.2f * s))
             }
         }
     }

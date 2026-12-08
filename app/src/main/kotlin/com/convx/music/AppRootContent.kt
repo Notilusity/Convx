@@ -732,7 +732,12 @@ internal fun AppRootContent(
             val baseBg = backdropState.baseBg
             val appBackdrop = backdropState.appBackdrop
             val backdropFrozenProvider = backdropState.frozenProvider
-            val appMotionFrozen = backdropState.motionFrozen
+            // Fire TV / Android TV: always "frozen", which stops the continuous glow/mesh animations.
+            val appMotionFrozen = if (com.convx.music.utils.TvMode.enabled) {
+                remember { androidx.compose.runtime.mutableStateOf(true) }
+            } else {
+                backdropState.motionFrozen
+            }
             val backdropFreezeConnection = backdropState.scrollConnection
 
             // One provider replaces Android's stretch/glow edge effect with the
